@@ -27,6 +27,9 @@ Storage backends for thumbnails:
     R2_PUBLIC_URL  (e.g. https://pub-xxxx.r2.dev or https://thumbs.example.com)
     R2_ENDPOINT    (optional override, for other S3-compatible services)
 
+ffmpeg (only for .mp4 preview frames) is detected automatically and installed if missing
+(bundled build via pip, else the system package manager when no password is needed).
+
 Usage:
     pip install pillow boto3      # boto3 only for R2; ffmpeg only for the .mp4 frame
     python generate_gallery.py    # -> ./site
@@ -34,6 +37,7 @@ Usage:
 """
 import argparse
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -134,10 +138,91 @@ def thumb_url(name: str, use_r2: bool) -> str:
     return "thumbs/" + name
 
 
+def find_ffmpeg():
+    """Return a usable ffmpeg path, installing one if needed:
+    1) ffmpeg on PATH  2) bundled static build via pip (imageio-ffmpeg, no sudo, installed into
+    ~/.cache/wallpaper-gallery)  3) the system package manager (only if it needs no password)."""
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    libdir = Path.home() / ".cache" / "wallpaper-gallery" / "pylib"
+
+    def from_pkg():
+        if str(libdir) not in sys.path:
+            sys.path.insert(0, str(libdir))
+        try:
+            importlib.invalidate_caches()
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+            return exe if exe and Path(exe).exists() else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    exe = from_pkg()
+    if exe:
+        return exe
+
+    print("ffmpeg not found -> installing a bundled copy (pip: imageio-ffmpeg) ...")
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(libdir),
+                        "imageio-ffmpeg"], check=True, timeout=600)
+        exe = from_pkg()
+        if exe:
+            print(f"  installed: {exe}")
+            return exe
+    except Exception as e:  # noqa: BLE001
+        print(f"  pip install failed: {e}")
+
+    cmds = [("apt-get", ["apt-get", "install", "-y", "-qq", "ffmpeg"]),
+            ("dnf", ["dnf", "install", "-y", "ffmpeg"]),
+            ("pacman", ["pacman", "-S", "--noconfirm", "ffmpeg"]),
+            ("brew", ["brew", "install", "ffmpeg"])]
+    for tool, cmd in cmds:
+        if not shutil.which(tool):
+            continue
+        if tool != "brew" and hasattr(os, "geteuid") and os.geteuid() != 0:
+            cmd = ["sudo", "-n"] + cmd  # -n: never prompt; just fail if a password is needed
+        print(f"  trying: {' '.join(cmd)}")
+        try:
+            subprocess.run(cmd, check=True, timeout=900)
+        except Exception as e:  # noqa: BLE001
+            print(f"  failed: {e}")
+        found = shutil.which("ffmpeg")
+        if found:
+            return found
+        break
+    return None
+
+
+PLACEHOLDER = "videoplaceholder-480x270.webp"
+
+
+def video_placeholder(prefix, tdir, use_r2):
+    """Dark tile with a play icon, used for videos when ffmpeg isn't installed.
+    Not cached under the video's own hash, so a later run with ffmpeg builds the real frame."""
+    from PIL import Image, ImageDraw
+    work = Path(tempfile.mkdtemp())
+    try:
+        im = Image.new("RGB", (480, 270), (28, 28, 36))
+        ImageDraw.Draw(im).polygon([(210, 95), (210, 175), (280, 135)], fill=(230, 230, 235))
+        part = work / PLACEHOLDER
+        im.save(part, "WEBP", quality=THUMB_Q)
+        if use_r2:
+            r2_put(PLACEHOLDER, part)
+        else:
+            tmp = Path(tdir) / (PLACEHOLDER + ".part")
+            shutil.copyfile(part, tmp)
+            os.replace(tmp, Path(tdir) / PLACEHOLDER)
+        return prefix, PLACEHOLDER, "placeholder"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def make_thumb(job):
     """Returns (prefix, thumb_filename | None, status)."""
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageFile, ImageOps
     Image.MAX_IMAGE_PIXELS = None
+    ImageFile.LOAD_TRUNCATED_IMAGES = True  # e.g. a JPEG missing its last byte still renders fine
     prefix, src, url, is_pointer, is_video, tdir, existing, use_r2 = job
     tdir = Path(tdir)
 
@@ -151,6 +236,13 @@ def make_thumb(job):
         except Exception:  # noqa: BLE001
             (tdir / existing).unlink(missing_ok=True)
 
+    ffbin = os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg")
+    if is_video and not ffbin:
+        try:
+            return video_placeholder(prefix, tdir, use_r2)
+        except Exception as e:  # noqa: BLE001
+            return prefix, None, f"failed: {e}"
+
     work = Path(tempfile.mkdtemp())
     try:
         local = Path(src)
@@ -160,8 +252,11 @@ def make_thumb(job):
         open_path = local
         if is_video:
             open_path = work / "frame.png"
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(local),
-                            "-frames:v", "1", str(open_path)], check=True, timeout=180)
+            for seek in ("1", "0"):  # 1s in; fall back to the first frame for very short clips
+                subprocess.run([ffbin, "-y", "-loglevel", "error", "-ss", seek, "-i", str(local),
+                                "-frames:v", "1", str(open_path)], check=True, timeout=180)
+                if open_path.exists() and open_path.stat().st_size > 0:
+                    break
         with Image.open(open_path) as im:
             ow, oh = im.size
             name = f"{prefix}-{ow}x{oh}.webp"
@@ -207,6 +302,8 @@ def main():
     ap.add_argument("--out", default="site")
     ap.add_argument("--branch", default=os.environ.get("GITHUB_REF_NAME", "main"))
     ap.add_argument("--prune", action="store_true", help="R2: delete thumbnails no longer referenced")
+    ap.add_argument("--no-install-ffmpeg", dest="install_ffmpeg", action="store_false",
+                    help="don't try to install ffmpeg if it is missing")
     ap.add_argument("--workers", type=int, default=min(8, (os.cpu_count() or 2) * 2))
     args = ap.parse_args()
 
@@ -240,6 +337,15 @@ def main():
             for pfx, e in uniq.items()]
     print(f"{sum(1 for j in jobs if j[6])} cached candidates, {sum(1 for j in jobs if not j[6])} to build")
 
+    todo_vid = [e for pfx, e in uniq.items() if e["v"] and pfx not in cached]
+    if todo_vid:  # only look for / install ffmpeg when a video thumbnail actually has to be built
+        ff = find_ffmpeg() if args.install_ffmpeg else shutil.which("ffmpeg")
+        if ff:
+            os.environ["FFMPEG_BIN"] = ff  # inherited by the worker processes
+        else:
+            print(f"WARNING: ffmpeg unavailable -> using a placeholder tile for {len(todo_vid)} video(s). "
+                  "Install ffmpeg for real preview frames.")
+
     results = {}
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
         for i, r in enumerate(ex.map(make_thumb, jobs, chunksize=4), 1):
@@ -272,10 +378,11 @@ def main():
             print(f"  - {rel}: {why}", file=sys.stderr)
         sys.exit(1)
 
-    stats = {"new": 0, "cached": 0}
+    stats = {}
     for r in results.values():
-        stats[r[2]] += 1
-    print(f"Thumbnails OK: {stats['new']} new, {stats['cached']} reused")
+        stats[r[2]] = stats.get(r[2], 0) + 1
+    extra = f", {stats['placeholder']} placeholder" if stats.get("placeholder") else ""
+    print(f"Thumbnails OK: {stats.get('new', 0)} new, {stats.get('cached', 0)} reused{extra}")
 
     keep = {r[1] for r in results.values()}
     if use_r2:

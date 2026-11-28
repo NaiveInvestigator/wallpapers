@@ -30,6 +30,9 @@ jobs:
 
       - run: pip install pillow boto3
 
+      - name: Ensure ffmpeg (for video preview frames)
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
       # Thumbnails persist in a release asset (no expiry, not part of the repo).
       - name: Restore thumbnails from the "thumbs-cache" release
         shell: bash
