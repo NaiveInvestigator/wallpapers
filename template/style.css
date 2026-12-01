@@ -1,0 +1,130 @@
+/* =====================================================================
+   style.css — all the looks live here.
+   The first block (:root) is the easy part: change colours, spacing and
+   card size there without touching anything else.
+   ===================================================================== */
+
+/* ---------- 1. THEME: tweak these first ---------- */
+:root {
+  /* colours (light mode) */
+  --bg:      #fafafa;   /* page background */
+  --text:    #111111;   /* main text */
+  --muted:   #666666;   /* secondary text (counter, error messages) */
+  --card-bg: #e6e6ea;   /* card colour while its image is loading */
+  --accent:  #7c5cff;   /* active tab */
+
+  /* layout */
+  --card-min-width: 240px;   /* smaller = more columns */
+  --card-ratio:     16 / 9;  /* card shape, e.g. 1 / 1 for squares */
+  --gap:            10px;    /* space between cards */
+  --radius:         8px;     /* rounded corners */
+
+  /* font */
+  --font: system-ui, sans-serif;
+}
+
+/* colours (dark mode) — used automatically when the visitor's device is in dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:      #0e0e11;
+    --text:    #eeeeee;
+    --muted:   #9a9aa3;
+    --card-bg: #1b1b20;
+  }
+}
+
+/* ---------- 2. BASICS ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font); }
+button, input { font: inherit; color: inherit; }
+
+/* ---------- 3. TOP BAR ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 5;            /* stays visible while scrolling */
+  display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
+  padding: .7rem 1rem;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+.topbar h1 { font-size: 1.05rem; margin: 0 .5rem 0 0; }
+
+.tab {
+  padding: .3rem .8rem; cursor: pointer; background: none; border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+#search {
+  flex: 1; min-width: 140px; max-width: 320px; padding: .35rem .8rem; border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); background: var(--card-bg);
+}
+#count { margin-left: auto; color: var(--muted); font-size: .85rem; }
+
+/* ---------- 4. THE GRID AND CARDS ---------- */
+#grid {
+  display: grid; gap: var(--gap); padding: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
+}
+
+.card {
+  position: relative; display: block; overflow: hidden;
+  aspect-ratio: var(--card-ratio); border-radius: var(--radius); background: var(--card-bg);
+  content-visibility: auto; contain-intrinsic-size: auto 135px;   /* performance: skip drawing offscreen cards */
+}
+
+/* The thumbnail itself. It is a background image (not <img>) on purpose:
+   right-click then offers "Save link as…" = the ORIGINAL file, not the thumbnail. */
+.pic {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: 0; transition: opacity .3s, transform .3s;   /* fades in once loaded */
+}
+.pic.loaded { opacity: 1; }
+.card:hover .pic { transform: scale(1.04); }             /* hover zoom — delete this line to disable */
+
+/* Shimmer animation shown until the thumbnail has loaded */
+.card:not(.done)::before {
+  content: ""; position: absolute; inset: 0; background-size: 200% 100%;
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 8%, transparent) 50%, transparent 70%);
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* File name that appears on hover */
+.caption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem .6rem .4rem;
+  font-size: .75rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.7));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity .2s;
+}
+.card:hover .caption, .card:focus-visible .caption { opacity: 1; }
+
+/* Small "video" label in the corner */
+.badge { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px;
+         font-size: .7rem; background: rgba(0,0,0,.6); color: #fff; }
+
+/* Shown when a thumbnail could not be loaded */
+.card.error::after { content: "failed to load"; position: absolute; inset: 0;
+                     display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
+
+#sentinel { height: 1px; }
+
+/* ---------- 5. LIGHTBOX (full-size viewer) ---------- */
+#lightbox { position: fixed; inset: 0; z-index: 20; display: none;
+            align-items: center; justify-content: center; background: rgba(0,0,0,.92); }
+#lightbox.open { display: flex; }                         /* app.js adds/removes "open" */
+#lightbox img, #lightbox video { max-width: 96vw; max-height: 88vh; object-fit: contain; }
+
+.lightbox-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: .6rem;
+                display: flex; gap: 1rem; justify-content: center; align-items: center;
+                color: #ddd; font-size: .85rem; background: rgba(0,0,0,.5); }
+.lightbox-bar a { color: #bda9ff; }
+
+.lightbox-nav { position: absolute; top: 0; bottom: 0; width: 15%; background: none; border: 0;
+                color: #fff; font-size: 2.5rem; cursor: pointer; opacity: .5; }
+.lightbox-nav:hover { opacity: 1; }
+#lightbox-prev { left: 0; }
+#lightbox-next { right: 0; }
+#lightbox-close { position: absolute; top: 8px; right: 14px; z-index: 2; background: none;
+                  border: 0; color: #fff; font-size: 2rem; cursor: pointer; }

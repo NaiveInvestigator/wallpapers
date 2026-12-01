@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  index.html — the page structure.
+
+  HOW THIS PAGE WORKS (you don't need to know Python):
+    * data.js   is generated for you and defines  window.WALLPAPERS  (the list of images).
+    * style.css controls how everything looks.
+    * app.js    builds the grid, loads thumbnails and runs the lightbox.
+
+  Edit anything freely, with ONE rule: app.js looks elements up by their id,
+  so keep these ids somewhere on the page (you may move/restyle/rename the tags):
+      grid, sentinel, search, count, lightbox, lightbox-content,
+      lightbox-caption, lightbox-open-link, lightbox-prev, lightbox-next, lightbox-close
+  and keep the "tab" buttons with a  data-tab="..."  attribute.
+  Full details: template/README.md
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wallpapers</title>   <!-- change the page title here -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== Top bar: title, category tabs, search box, counter ===== -->
+  <header class="topbar">
+    <h1>Wallpapers</h1>   <!-- change the heading here -->
+
+    <!-- data-tab is the category: "all", "static" or "live".
+         Add/remove buttons to taste. aria-pressed="true" marks the active one. -->
+    <button class="tab" data-tab="all"    aria-pressed="true">All</button>
+    <button class="tab" data-tab="static" aria-pressed="false">Static</button>
+    <button class="tab" data-tab="live"   aria-pressed="false">Live</button>
+
+    <input id="search" type="search" placeholder="Search…" autocomplete="off">
+    <span id="count"></span>   <!-- shows "123 wallpapers" -->
+  </header>
+
+  <!-- ===== The grid. Cards are inserted here by app.js (see renderCard) ===== -->
+  <main>
+    <div id="grid"></div>
+    <div id="sentinel"></div>  <!-- invisible marker: when it scrolls near, more cards are added -->
+  </main>
+
+  <!-- ===== Lightbox: the full-size viewer that opens when you click a card ===== -->
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <button id="lightbox-close" aria-label="Close">×</button>
+    <button id="lightbox-prev" class="lightbox-nav" aria-label="Previous">‹</button>
+    <div id="lightbox-content"></div>   <!-- the big image/video goes here -->
+    <button id="lightbox-next" class="lightbox-nav" aria-label="Next">›</button>
+    <div class="lightbox-bar">
+      <span id="lightbox-caption"></span>
+      <a id="lightbox-open-link" target="_blank" rel="noopener">open original</a>
+    </div>
+  </div>
+
+  <!-- Order matters: data first, then the app that uses it. -->
+  <script src="data.js" charset="utf-8"></script>
+  <script src="app.js"></script>
+</body>
+</html>

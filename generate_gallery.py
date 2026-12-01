@@ -11,6 +11,8 @@ Static wallpaper gallery generator.
 * Strict: every thumbnail is written atomically, re-opened and decoded to
   verify it, failed ones are retried, and the script exits non-zero if any
   image still has no valid thumbnail (so CI never deploys a broken gallery).
+* The page itself lives in ./template (index.html, style.css, app.js): edit it freely, no Python
+  needed. This script copies it to ./site and writes data.js (the wallpaper list) beside it.
 * The page lazy-loads thumbnails through a throttled queue. The thumbnail is
   drawn as a CSS background of a link to the real image, so right click ->
   "Save link as" downloads the original from media.githubusercontent.com, and
@@ -301,6 +303,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="site")
     ap.add_argument("--branch", default=os.environ.get("GITHUB_REF_NAME", "main"))
+    ap.add_argument("--template", default="template",
+                    help="folder with index.html, style.css, app.js (default: ./template)")
     ap.add_argument("--prune", action="store_true", help="R2: delete thumbnails no longer referenced")
     ap.add_argument("--no-install-ffmpeg", dest="install_ffmpeg", action="store_false",
                     help="don't try to install ffmpeg if it is missing")
@@ -308,6 +312,9 @@ def main():
     args = ap.parse_args()
 
     out = ROOT / args.out
+    template = ROOT / args.template
+    if not (template / "index.html").is_file():
+        sys.exit(f"Template folder not found or missing index.html: {template}")
     tdir = out / "thumbs"
     out.mkdir(parents=True, exist_ok=True)
     use_r2 = bool(os.environ.get("R2_BUCKET"))
@@ -403,197 +410,16 @@ def main():
     for e in entries:
         name = results[e["prefix"]][1]
         w, h = map(int, name[:-5].split("-")[1].split("x"))
-        data.append({"n": e["path"].name, "s": e["s"], "v": int(e["v"]), "u": e["u"],
-                     "t": thumb_url(name, use_r2), "w": w, "h": h})
+        data.append({"name": e["path"].name, "section": e["s"], "video": e["v"],
+                     "url": e["u"], "thumb": thumb_url(name, use_r2), "width": w, "height": h})
 
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    (out / "index.html").write_text(TEMPLATE.replace("__DATA__", payload), encoding="utf-8")
+    # The website = the template folder (copied as-is) + data.js (generated list of wallpapers).
+    shutil.copytree(template, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("README*", ".*"))
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    (out / "data.js").write_text(f"window.WALLPAPERS = {payload};\n", encoding="utf-8")
     (out / ".nojekyll").write_text("")
-    print(f"Done -> {out / 'index.html'}  ({len(data)} items)")
+    print(f"Done -> {out / 'index.html'}  ({len(data)} items, template: {template.name}/)")
 
-
-TEMPLATE = r'''<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wallpapers</title>
-<style>
-:root{color-scheme:light dark;--bg:#fafafa;--fg:#111;--card:#e6e6ea;--muted:#666;--accent:#7c5cff}
-@media(prefers-color-scheme:dark){:root{--bg:#0e0e11;--fg:#eee;--card:#1b1b20;--muted:#9a9aa3}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;
-  padding:.7rem 1rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
-  border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
-h1{font-size:1.05rem;margin:0 .5rem 0 0}
-button,input{font:inherit;color:inherit}
-.tab{padding:.3rem .8rem;border-radius:99px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);background:none;cursor:pointer}
-.tab[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-input{flex:1;min-width:140px;max-width:320px;padding:.35rem .8rem;border-radius:99px;
-  border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);background:var(--card)}
-#count{color:var(--muted);margin-left:auto;font-size:.85rem}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:12px}
-.card{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:var(--card);
-  content-visibility:auto;contain-intrinsic-size:auto 135px}
-.card:not(.done)::before{content:"";position:absolute;inset:0;
-  background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--fg) 8%,transparent) 50%,transparent 70%);
-  background-size:200% 100%;animation:sh 1.4s linear infinite}
-@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
-/* thumbnail is a background (not an <img>) so the browser offers "Save link as" = the original, not the thumb */
-.pic{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .3s,transform .3s}
-.pic.ok{opacity:1}
-.card:hover .pic{transform:scale(1.04)}
-.card .cap{position:absolute;left:0;right:0;bottom:0;padding:1.4rem .6rem .4rem;font-size:.75rem;color:#fff;
-  background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card:hover .cap,.card:focus-visible .cap{opacity:1}
-.badge{position:absolute;top:6px;right:6px;padding:1px 6px;border-radius:4px;font-size:.7rem;background:rgba(0,0,0,.6);color:#fff}
-.card.err::after{content:"failed to load";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.85rem}
-#sentinel{height:1px}
-#lb{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.92);align-items:center;justify-content:center}
-#lb.open{display:flex}
-#lb img,#lb video{max-width:96vw;max-height:88vh;object-fit:contain}
-#lb .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:1rem;justify-content:center;align-items:center;
-  padding:.6rem;color:#ddd;font-size:.85rem;background:rgba(0,0,0,.5)}
-#lb a{color:#bda9ff}
-#lb .nav{position:absolute;top:0;bottom:0;width:15%;background:none;border:0;color:#fff;font-size:2.5rem;cursor:pointer;opacity:.5}
-#lb .nav:hover{opacity:1}
-#prev{left:0}#next{right:0}
-#close{position:absolute;top:8px;right:14px;background:none;border:0;color:#fff;font-size:2rem;cursor:pointer;z-index:2}
-</style>
-</head>
-<body>
-<header>
-  <h1>Wallpapers</h1>
-  <button class="tab" data-tab="all" aria-pressed="true">All</button>
-  <button class="tab" data-tab="static" aria-pressed="false">Static</button>
-  <button class="tab" data-tab="live" aria-pressed="false">Live</button>
-  <input id="q" type="search" placeholder="Search…" autocomplete="off">
-  <span id="count"></span>
-</header>
-<main><div id="grid"></div><div id="sentinel"></div></main>
-
-<div id="lb" role="dialog" aria-modal="true">
-  <button id="close" aria-label="Close">×</button>
-  <button class="nav" id="prev" aria-label="Previous">‹</button>
-  <div id="stage"></div>
-  <button class="nav" id="next" aria-label="Next">›</button>
-  <div class="bar"><span id="lbname"></span><a id="lbopen" target="_blank" rel="noopener">open original</a></div>
-</div>
-
-<script>
-const DATA = __DATA__;
-const CFG = { batch: 96, maxParallel: 6, retries: 3, margin: 800 };
-const $ = s => document.querySelector(s);
-const grid = $('#grid'), sentinel = $('#sentinel');
-let view = [], shown = 0, tab = 'all', query = '';
-
-/* ---------- throttled thumbnail loader ---------- */
-const queue = [];
-let active = 0;
-const picObs = new IntersectionObserver(entries => {
-  for (const e of entries) if (e.isIntersecting) { picObs.unobserve(e.target); queue.push(e.target); }
-  pump();
-}, { rootMargin: CFG.margin + 'px 0px' });
-
-function pump() {
-  while (active < CFG.maxParallel && queue.length) {
-    const el = queue.shift();
-    if (!el.isConnected) continue;                         // filtered away
-    const r = el.getBoundingClientRect();
-    if (r.bottom < -1500 || r.top > innerHeight + 1500) { // scrolled far past: re-arm instead of fetching
-      picObs.observe(el); continue;
-    }
-    load(el);
-  }
-}
-function load(el) {
-  active++;
-  let tries = 0;
-  const done = () => { active--; pump(); };
-  const attempt = () => {
-    const p = new Image();
-    p.decoding = 'async';
-    p.onload = () => {
-      el.style.backgroundImage = 'url("' + p.src + '")';
-      el.classList.add('ok'); el.parentElement.classList.add('done'); done();
-    };
-    p.onerror = () => {
-      if (++tries <= CFG.retries) setTimeout(attempt, 500 * 2 ** tries);
-      else { el.parentElement.classList.add('err', 'done'); done(); }
-    };
-    p.src = tries ? el.dataset.src + '?r=' + tries : el.dataset.src;
-  };
-  attempt();
-}
-
-/* ---------- cards, rendered in batches ---------- */
-function card(d, i) {
-  const a = document.createElement('a');
-  a.className = 'card'; a.href = d.u; a.dataset.i = i; a.title = d.n;
-  a.setAttribute('aria-label', d.n);
-  const pic = document.createElement('div');
-  pic.className = 'pic'; pic.dataset.src = d.t;
-  a.append(pic); picObs.observe(pic);
-  const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = d.n; a.append(cap);
-  if (d.v) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'video'; a.append(b); }
-  return a;
-}
-function renderMore() {
-  const end = Math.min(shown + CFG.batch, view.length), frag = document.createDocumentFragment();
-  for (let i = shown; i < end; i++) frag.append(card(view[i], i));
-  grid.append(frag); shown = end;
-  sentinelObs.unobserve(sentinel); sentinelObs.observe(sentinel); // re-check if still visible
-}
-const sentinelObs = new IntersectionObserver(es => {
-  if (es[0].isIntersecting && shown < view.length) renderMore();
-}, { rootMargin: '1200px 0px' });
-sentinelObs.observe(sentinel);
-
-function refresh() {
-  const q = query.trim().toLowerCase();
-  view = DATA.filter(d => (tab === 'all' || d.s === tab) && (!q || d.n.toLowerCase().includes(q)));
-  queue.length = 0; grid.replaceChildren(); shown = 0;
-  $('#count').textContent = view.length + ' wallpapers';
-  scrollTo(0, 0); renderMore();
-}
-document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
-  tab = b.dataset.tab;
-  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === b));
-  refresh();
-});
-let t; $('#q').oninput = e => { clearTimeout(t); t = setTimeout(() => { query = e.target.value; refresh(); }, 200); };
-
-/* ---------- lightbox (always the original from media.githubusercontent.com) ---------- */
-const lb = $('#lb'), stage = $('#stage'); let cur = -1;
-function show(i) {
-  if (i < 0 || i >= view.length) return;
-  cur = i; const d = view[i]; stage.replaceChildren();
-  let el;
-  if (d.v) { el = document.createElement('video'); el.controls = el.autoplay = el.loop = true; el.src = d.u; }
-  else { el = document.createElement('img'); el.alt = d.n; el.src = d.u; }
-  stage.append(el);
-  $('#lbname').textContent = d.n + (d.w ? `  ·  ${d.w}×${d.h}` : '') + `  ·  ${i + 1}/${view.length}`;
-  $('#lbopen').href = d.u; lb.classList.add('open');
-}
-function hide() { lb.classList.remove('open'); stage.replaceChildren(); cur = -1; }
-grid.addEventListener('click', e => {
-  const a = e.target.closest('.card'); if (!a) return;
-  e.preventDefault(); show(+a.dataset.i);
-});
-$('#close').onclick = hide; $('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => show(cur + 1);
-lb.onclick = e => { if (e.target === lb || e.target === stage) hide(); };
-addEventListener('keydown', e => {
-  if (cur < 0) return;
-  if (e.key === 'Escape') hide();
-  else if (e.key === 'ArrowLeft') show(cur - 1);
-  else if (e.key === 'ArrowRight') show(cur + 1);
-});
-refresh();
-</script>
-</body>
-</html>
-'''
 
 if __name__ == "__main__":
     main()
