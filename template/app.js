@@ -3,41 +3,51 @@
 
    Input : window.WALLPAPERS from data.js — a list of objects like
              { name, section, video, url, thumb, width, height }
-           (full description in template/README.md)
 
    Sections below:
-     1. SETTINGS        numbers you can safely tweak
-     2. THUMBNAIL LOADER   loads thumbnails a few at a time (so nothing overloads)
-     3. CARDS           renderCard() = the HTML of one grid card  <-- edit to change cards
-     4. FILTER + SCROLL search box, tabs, adding cards while scrolling
-     5. LIGHTBOX        the full-size viewer
+     1. SETTINGS
+     2. SHUFFLE         random order on every page load (and on the Shuffle button)
+     3. THUMBNAIL LOADER
+     4. CARDS           renderCard() = the HTML of one grid card
+     5. FILTER + SCROLL search box, tabs, adding cards while scrolling
+     6. LIGHTBOX        the full-size viewer
    ===================================================================== */
 
 
 /* ---------- 1. SETTINGS ---------- */
 const SETTINGS = {
-  cardsPerBatch:    96,   // cards added to the page at a time while scrolling
-  maxParallelLoads: 6,    // thumbnails downloading at once (lower = gentler on slow connections)
-  retries:          3,    // retry attempts for a thumbnail that fails to load
-  preloadMargin:    800,  // px: start loading a thumbnail this far before it scrolls into view
+  cardsPerBatch:    96,
+  maxParallelLoads: 6,
+  retries:          3,
+  preloadMargin:    800,
 };
 
-const WALLPAPERS = window.WALLPAPERS || [];
 const $ = (selector) => document.querySelector(selector);
 
 const grid     = $('#grid');
 const sentinel = $('#sentinel');
-let visible   = [];      // wallpapers matching the current tab + search
-let shown     = 0;       // how many of `visible` are already on the page
-let activeTab = 'all';
+let visible    = [];     // wallpapers matching the current tab + search (in shuffled order)
+let shown      = 0;
+let activeTab  = 'all';
 let searchText = '';
 
 
-/* ---------- 2. THUMBNAIL LOADER ----------
-   Cards are created for many wallpapers, but their thumbnails are only
-   downloaded when close to the screen, and never more than
-   SETTINGS.maxParallelLoads at once. Failed ones retry with a growing delay. */
-const waiting = [];      // thumbnails that are near the screen, queued for download
+/* ---------- 2. SHUFFLE ----------
+   Fisher–Yates: an unbiased shuffle. Runs once at page load, so every
+   refresh shows a different order. The Shuffle button runs it again.
+   Tabs and search keep the current shuffled order. */
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+let pool = shuffle([...(window.WALLPAPERS || [])]);
+
+
+/* ---------- 3. THUMBNAIL LOADER ---------- */
+const waiting = [];
 let downloading = 0;
 
 const nearScreenWatcher = new IntersectionObserver((entries) => {
@@ -53,10 +63,10 @@ const nearScreenWatcher = new IntersectionObserver((entries) => {
 function startNext() {
   while (downloading < SETTINGS.maxParallelLoads && waiting.length) {
     const pic = waiting.shift();
-    if (!pic.isConnected) continue;                         // card was removed by a filter
+    if (!pic.isConnected) continue;
     const box = pic.getBoundingClientRect();
     if (box.bottom < -1500 || box.top > innerHeight + 1500) {
-      nearScreenWatcher.observe(pic);                       // scrolled far past: wait until it's near again
+      nearScreenWatcher.observe(pic);
       continue;
     }
     download(pic);
@@ -79,7 +89,7 @@ function download(pic) {
     };
     probe.onerror = () => {
       if (++attempt <= SETTINGS.retries) {
-        setTimeout(tryOnce, 500 * 2 ** attempt);            // wait 1s, 2s, 4s…
+        setTimeout(tryOnce, 500 * 2 ** attempt);
       } else {
         pic.parentElement.classList.add('error', 'done');
         finished();
@@ -91,12 +101,11 @@ function download(pic) {
 }
 
 
-/* ---------- 3. CARDS ----------
-   renderCard() builds ONE card. Change the markup here to redesign cards.
+/* ---------- 4. CARDS ----------
    Rules to keep things working:
-     * the card is a link (<a>) to w.url  -> right-click "Save link as…" gets the original
-     * the thumbnail element has class "pic" and data-src = w.thumb  -> the loader fills it in
-     * keep data-index on the card -> the lightbox needs it                                   */
+     * the card is a link (<a>) to w.url
+     * the thumbnail element has class "pic" and data-src = w.thumb
+     * keep data-index on the card -> the lightbox needs it */
 function renderCard(w, index) {
   const card = document.createElement('a');
   card.className = 'card';
@@ -119,21 +128,21 @@ function renderCard(w, index) {
   if (w.video) {
     const badge = document.createElement('span');
     badge.className = 'badge';
-    badge.textContent = 'video';
+    badge.textContent = 'Video';
     card.append(badge);
   }
   return card;
 }
 
 
-/* ---------- 4. FILTER + INFINITE SCROLL ---------- */
+/* ---------- 5. FILTER + INFINITE SCROLL ---------- */
 function addMoreCards() {
   const end = Math.min(shown + SETTINGS.cardsPerBatch, visible.length);
   const batch = document.createDocumentFragment();
   for (let i = shown; i < end; i++) batch.append(renderCard(visible[i], i));
   grid.append(batch);
   shown = end;
-  scrollWatcher.unobserve(sentinel);   // re-check: still near the bottom? then add another batch
+  scrollWatcher.unobserve(sentinel);
   scrollWatcher.observe(sentinel);
 }
 
@@ -144,15 +153,17 @@ scrollWatcher.observe(sentinel);
 
 function refresh() {
   const query = searchText.trim().toLowerCase();
-  visible = WALLPAPERS.filter((w) =>
+  visible = pool.filter((w) =>
     (activeTab === 'all' || w.section === activeTab) &&
     (!query || w.name.toLowerCase().includes(query)));
 
   waiting.length = 0;
   grid.replaceChildren();
   shown = 0;
-  $('#count').textContent = visible.length + ' wallpapers';
-  scrollTo(0, 0);
+  const n = visible.length;
+  $('#count').textContent = n.toLocaleString() + (n === 1 ? ' wallpaper' : ' wallpapers');
+  $('#empty').hidden = n > 0;
+  scrollTo({ top: 0, behavior: 'instant' });
   addMoreCards();
 }
 
@@ -170,8 +181,23 @@ $('#search').oninput = (event) => {
   typingTimer = setTimeout(() => { searchText = event.target.value; refresh(); }, 200);
 };
 
+$('#shuffle').onclick = () => { shuffle(pool); refresh(); };
 
-/* ---------- 5. LIGHTBOX ---------- */
+/* "/" jumps to search, like most gallery sites */
+addEventListener('keydown', (event) => {
+  if (event.key === '/' && current < 0 && !/input|textarea/i.test(event.target.tagName)) {
+    event.preventDefault();
+    $('#search').focus();
+  }
+});
+
+/* back-to-top button */
+const toTop = $('#to-top');
+addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > 1200), { passive: true });
+toTop.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+
+/* ---------- 6. LIGHTBOX ---------- */
 const lightbox = $('#lightbox');
 const content  = $('#lightbox-content');
 let current = -1;                      // index into `visible`; -1 = closed
@@ -186,41 +212,62 @@ function openLightbox(index) {
   if (w.video) {
     media = document.createElement('video');
     media.controls = media.autoplay = media.loop = true;
+    media.onloadeddata = () => media.classList.add('ready');
   } else {
     media = document.createElement('img');
     media.alt = w.name;
+    media.onload = () => media.classList.add('ready');
   }
   media.src = w.url;                   // always the ORIGINAL file
   content.append(media);
 
+  lightbox.style.setProperty('--lb-bg', 'url("' + w.thumb + '")');   // blurred backdrop
+
   const size = w.width ? '  ·  ' + w.width + '×' + w.height : '';
-  $('#lightbox-caption').textContent = w.name + size + '  ·  ' + (index + 1) + '/' + visible.length;
+  $('#lightbox-caption').textContent = w.name + size + '  ·  ' + (index + 1) + ' of ' + visible.length;
   $('#lightbox-open-link').href = w.url;
   lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  const next = visible[index + 1];     // warm the cache for the next image
+  if (next && !next.video) new Image().src = next.url;
 }
 
 function closeLightbox() {
   lightbox.classList.remove('open');
   content.replaceChildren();
+  document.body.style.overflow = '';
   current = -1;
 }
 
 grid.addEventListener('click', (event) => {
   const card = event.target.closest('.card');
   if (!card) return;
-  event.preventDefault();              // don't navigate; show in the lightbox instead
+  event.preventDefault();
   openLightbox(+card.dataset.index);
 });
 $('#lightbox-close').onclick = closeLightbox;
 $('#lightbox-prev').onclick  = () => openLightbox(current - 1);
 $('#lightbox-next').onclick  = () => openLightbox(current + 1);
-lightbox.onclick = (event) => { if (event.target === lightbox || event.target === content) closeLightbox(); };
+lightbox.onclick = (event) => {
+  if (event.target === lightbox || event.target === content) closeLightbox();
+};
 
 addEventListener('keydown', (event) => {
   if (current < 0) return;
   if (event.key === 'Escape')     closeLightbox();
   if (event.key === 'ArrowLeft')  openLightbox(current - 1);
   if (event.key === 'ArrowRight') openLightbox(current + 1);
+});
+
+/* swipe left/right on touch screens */
+let touchX = null;
+lightbox.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+lightbox.addEventListener('touchend', (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 60) openLightbox(current + (dx < 0 ? 1 : -1));
 });
 
 

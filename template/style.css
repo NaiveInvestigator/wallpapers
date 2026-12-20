@@ -1,130 +1,210 @@
 /* =====================================================================
    style.css — all the looks live here.
-   The first block (:root) is the easy part: change colours, spacing and
-   card size there without touching anything else.
+   Start with the :root block: colours, card size, spacing, fonts.
    ===================================================================== */
 
-/* ---------- 1. THEME: tweak these first ---------- */
+/* ---------- 1. THEME ---------- */
 :root {
-  /* colours (light mode) */
-  --bg:      #fafafa;   /* page background */
-  --text:    #111111;   /* main text */
-  --muted:   #666666;   /* secondary text (counter, error messages) */
-  --card-bg: #e6e6ea;   /* card colour while its image is loading */
-  --accent:  #7c5cff;   /* active tab */
+  color-scheme: dark light;
 
-  /* layout */
-  --card-min-width: 240px;   /* smaller = more columns */
-  --card-ratio:     16 / 9;  /* card shape, e.g. 1 / 1 for squares */
-  --gap:            10px;    /* space between cards */
-  --radius:         8px;     /* rounded corners */
+  --bg:      #0b0c12;   /* page background */
+  --surface: #151722;   /* inputs, tab track, loading cards */
+  --text:    #eceaf4;
+  --muted:   #8f90a3;
+  --line:    rgba(255,255,255,.09);
+  --accent:  #8f7dff;   /* active tab, focus rings */
+  --on-accent: #ffffff;
 
-  /* font */
-  --font: system-ui, sans-serif;
+  --card-min-width: 260px;
+  --card-ratio:     16 / 10;
+  --gap:            14px;
+  --radius:         16px;
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font:         "Manrope", system-ui, sans-serif;
+  --ease:         cubic-bezier(.2,.7,.2,1);
 }
 
-/* colours (dark mode) — used automatically when the visitor's device is in dark mode */
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --bg:      #0e0e11;
-    --text:    #eeeeee;
-    --muted:   #9a9aa3;
-    --card-bg: #1b1b20;
+    --bg:      #f6f5fa;
+    --surface: #e9e8f1;
+    --text:    #15151f;
+    --muted:   #6a6b7d;
+    --line:    rgba(20,20,40,.1);
+    --accent:  #6a54f0;
   }
 }
 
 /* ---------- 2. BASICS ---------- */
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font); }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font);
+       -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
 
 /* ---------- 3. TOP BAR ---------- */
 .topbar {
-  position: sticky; top: 0; z-index: 5;            /* stays visible while scrolling */
-  display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
-  padding: .7rem 1rem;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem;
+  padding: .75rem clamp(.8rem, 3vw, 1.6rem);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
 }
-.topbar h1 { font-size: 1.05rem; margin: 0 .5rem 0 0; }
 
-.tab {
-  padding: .3rem .8rem; cursor: pointer; background: none; border-radius: 99px;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-}
-.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.brand { display: flex; align-items: center; gap: .6rem; margin-right: auto;
+         font: 700 1.05rem var(--font-display); letter-spacing: -.01em;
+         color: var(--text); text-decoration: none; }
+.brand-mark { width: 22px; height: 22px; border-radius: 7px; background: var(--accent);
+              box-shadow: inset 0 0 0 5px var(--bg), inset 0 0 0 7px var(--accent); }
 
-#search {
-  flex: 1; min-width: 140px; max-width: 320px; padding: .35rem .8rem; border-radius: 99px;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); background: var(--card-bg);
-}
-#count { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.tabs { display: flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--surface);
+        border: 1px solid var(--line); }
+.tab { padding: .32rem 1rem; cursor: pointer; border: 0; border-radius: 99px; background: none;
+       color: var(--muted); font-weight: 600; font-size: .88rem;
+       transition: background .2s, color .2s; }
+.tab:hover { color: var(--text); }
+.tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
-/* ---------- 4. THE GRID AND CARDS ---------- */
+.search-wrap { position: relative; display: flex; align-items: center; color: var(--muted); }
+.search-wrap svg { position: absolute; left: .85rem; pointer-events: none; }
+.search-wrap kbd { position: absolute; right: .7rem; padding: 0 .4rem; border-radius: 6px;
+                   border: 1px solid var(--line); font: 600 .72rem var(--font); pointer-events: none; }
+.search-wrap:focus-within kbd { display: none; }
+#search { width: clamp(150px, 24vw, 300px); padding: .45rem 2rem .45rem 2.3rem; border-radius: 99px;
+          border: 1px solid var(--line); background: var(--surface); color: var(--text);
+          transition: border-color .2s, width .3s var(--ease); }
+#search::placeholder { color: var(--muted); }
+#search:focus { outline: none; border-color: var(--accent); width: clamp(180px, 32vw, 380px); }
+
+.shuffle { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .95rem;
+           border-radius: 99px; border: 1px solid var(--line); background: var(--surface);
+           font-weight: 600; font-size: .88rem; cursor: pointer; transition: border-color .2s, background .2s; }
+.shuffle:hover { border-color: var(--accent); }
+.shuffle svg { transition: transform .5s var(--ease); }
+.shuffle:active svg { transform: rotate(180deg); }
+
+/* ---------- 4. HERO ---------- */
+.hero { padding: clamp(2rem, 7vw, 4.5rem) clamp(.8rem, 3vw, 1.6rem) clamp(1rem, 3vw, 1.8rem); }
+.hero h1 { margin: 0; font: 800 clamp(2.8rem, 9vw, 6.5rem)/.92 var(--font-display);
+           letter-spacing: -.04em; }
+.hero p { margin: 1rem 0 0; color: var(--muted); font-size: 1.05rem; }
+#count { color: var(--text); font-weight: 600; }
+
+/* ---------- 5. GRID AND CARDS ---------- */
 #grid {
-  display: grid; gap: var(--gap); padding: 12px;
+  display: grid; gap: var(--gap); padding: 0 clamp(.8rem, 3vw, 1.6rem) 3rem;
   grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
 }
 
 .card {
-  position: relative; display: block; overflow: hidden;
-  aspect-ratio: var(--card-ratio); border-radius: var(--radius); background: var(--card-bg);
-  content-visibility: auto; contain-intrinsic-size: auto 135px;   /* performance: skip drawing offscreen cards */
+  position: relative; display: block; overflow: hidden; isolation: isolate;
+  aspect-ratio: var(--card-ratio); border-radius: var(--radius); background: var(--surface);
+  content-visibility: auto; contain-intrinsic-size: auto 160px;
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
+.card::after {                                   /* thin inner edge so cards read on any wallpaper */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.card:hover, .card:focus-visible { transform: translateY(-4px);
+  box-shadow: 0 18px 40px -16px rgba(0,0,0,.6); }
 
-/* The thumbnail itself. It is a background image (not <img>) on purpose:
-   right-click then offers "Save link as…" = the ORIGINAL file, not the thumbnail. */
-.pic {
-  position: absolute; inset: 0;
-  background-size: cover; background-position: center;
-  opacity: 0; transition: opacity .3s, transform .3s;   /* fades in once loaded */
-}
+.pic { position: absolute; inset: 0; background-size: cover; background-position: center;
+       opacity: 0; transition: opacity .5s, transform .6s var(--ease); }
 .pic.loaded { opacity: 1; }
-.card:hover .pic { transform: scale(1.04); }             /* hover zoom — delete this line to disable */
+.card:hover .pic { transform: scale(1.06); }
 
-/* Shimmer animation shown until the thumbnail has loaded */
-.card:not(.done)::before {
+.card:not(.done)::before {                        /* loading shimmer */
   content: ""; position: absolute; inset: 0; background-size: 200% 100%;
-  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 8%, transparent) 50%, transparent 70%);
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%);
   animation: shimmer 1.4s linear infinite;
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-/* File name that appears on hover */
 .caption {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem .6rem .4rem;
-  font-size: .75rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.7));
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2rem .9rem .7rem;
+  font-size: .8rem; font-weight: 500; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.72));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  opacity: 0; transition: opacity .2s;
+  opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s var(--ease);
 }
-.card:hover .caption, .card:focus-visible .caption { opacity: 1; }
+.card:hover .caption, .card:focus-visible .caption { opacity: 1; transform: none; }
 
-/* Small "video" label in the corner */
-.badge { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px;
-         font-size: .7rem; background: rgba(0,0,0,.6); color: #fff; }
+.badge { position: absolute; top: 10px; right: 10px; padding: 2px 9px; border-radius: 99px;
+         font-size: .72rem; font-weight: 600; background: rgba(0,0,0,.55); color: #fff;
+         backdrop-filter: blur(6px); }
 
-/* Shown when a thumbnail could not be loaded */
-.card.error::after { content: "failed to load"; position: absolute; inset: 0;
-                     display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
+.card.error::after { content: "Couldn't load this thumbnail"; display: grid; place-items: center;
+                     color: var(--muted); font-size: .85rem; box-shadow: none; }
 
+.empty { padding: 4rem 1rem; text-align: center; color: var(--muted); }
 #sentinel { height: 1px; }
 
-/* ---------- 5. LIGHTBOX (full-size viewer) ---------- */
-#lightbox { position: fixed; inset: 0; z-index: 20; display: none;
-            align-items: center; justify-content: center; background: rgba(0,0,0,.92); }
-#lightbox.open { display: flex; }                         /* app.js adds/removes "open" */
-#lightbox img, #lightbox video { max-width: 96vw; max-height: 88vh; object-fit: contain; }
+.to-top { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 9; width: 44px; height: 44px;
+          display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+          border: 1px solid var(--line); background: var(--surface);
+          opacity: 0; transform: translateY(10px); pointer-events: none;
+          transition: opacity .25s, transform .25s var(--ease); }
+.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { border-color: var(--accent); }
 
-.lightbox-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: .6rem;
-                display: flex; gap: 1rem; justify-content: center; align-items: center;
-                color: #ddd; font-size: .85rem; background: rgba(0,0,0,.5); }
-.lightbox-bar a { color: #bda9ff; }
+/* ---------- 6. LIGHTBOX ---------- */
+#lightbox { position: fixed; inset: 0; z-index: 20; display: none; overflow: hidden;
+            align-items: center; justify-content: center; background: #05050a; color: #fff; }
+#lightbox.open { display: flex; animation: lb-in .25s ease; }
+@keyframes lb-in { from { opacity: 0; } }
 
-.lightbox-nav { position: absolute; top: 0; bottom: 0; width: 15%; background: none; border: 0;
-                color: #fff; font-size: 2.5rem; cursor: pointer; opacity: .5; }
-.lightbox-nav:hover { opacity: 1; }
-#lightbox-prev { left: 0; }
-#lightbox-next { right: 0; }
-#lightbox-close { position: absolute; top: 8px; right: 14px; z-index: 2; background: none;
-                  border: 0; color: #fff; font-size: 2rem; cursor: pointer; }
+#lightbox::before {                               /* blurred copy of the wallpaper as the backdrop */
+  content: ""; position: absolute; inset: -60px; z-index: -1;
+  background: var(--lb-bg) center / cover; filter: blur(50px) brightness(.45) saturate(1.3);
+}
+
+#lightbox-content { display: grid; place-items: center; }
+#lightbox img, #lightbox video {
+  max-width: min(94vw, 1800px); max-height: 84vh; object-fit: contain; border-radius: 12px;
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,.8);
+  opacity: 0; transform: scale(.97); transition: opacity .35s, transform .45s var(--ease);
+}
+#lightbox img.ready, #lightbox video.ready { opacity: 1; transform: none; }
+
+.lightbox-bar { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%);
+                max-width: 94vw; display: flex; gap: 1rem; align-items: center;
+                padding: .5rem 1.1rem; border-radius: 99px; font-size: .85rem;
+                background: rgba(20,20,30,.55); backdrop-filter: blur(14px);
+                border: 1px solid rgba(255,255,255,.12); }
+#lightbox-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lightbox-bar a { color: #fff; font-weight: 600; white-space: nowrap; text-decoration: none;
+                  padding: .2rem .8rem; border-radius: 99px; background: var(--accent); }
+.lightbox-bar a:hover { filter: brightness(1.12); }
+
+.lightbox-nav, #lightbox-close {
+  position: absolute; z-index: 2; display: grid; place-items: center; cursor: pointer;
+  width: 48px; height: 48px; border-radius: 50%; color: #fff; font-size: 1.8rem; line-height: 1;
+  background: rgba(20,20,30,.5); border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(10px); transition: background .2s, transform .2s;
+}
+.lightbox-nav { top: 50%; margin-top: -24px; }
+.lightbox-nav:hover, #lightbox-close:hover { background: rgba(255,255,255,.2); }
+#lightbox-prev { left: clamp(.5rem, 2vw, 1.5rem); }
+#lightbox-next { right: clamp(.5rem, 2vw, 1.5rem); }
+#lightbox-close { top: 1rem; right: 1rem; }
+
+/* ---------- 7. SMALL SCREENS + REDUCED MOTION ---------- */
+@media (max-width: 640px) {
+  :root { --card-min-width: 150px; --gap: 10px; --radius: 12px; }
+  .brand { width: 100%; }
+  .search-wrap { flex: 1; }
+  #search, #search:focus { width: 100%; }
+  .search-wrap kbd, .shuffle span { display: none; }
+  .shuffle { padding: .5rem .7rem; }
+  .lightbox-nav { width: 40px; height: 40px; }
+}
+@media (hover: none) { .caption { opacity: 1; transform: none; } .card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -2,60 +2,84 @@
 <!--
   index.html — the page structure.
 
-  HOW THIS PAGE WORKS (you don't need to know Python):
+  HOW THIS PAGE WORKS:
     * data.js   is generated for you and defines  window.WALLPAPERS  (the list of images).
     * style.css controls how everything looks.
-    * app.js    builds the grid, loads thumbnails and runs the lightbox.
+    * app.js    shuffles the list, builds the grid, loads thumbnails and runs the lightbox.
 
-  Edit anything freely, with ONE rule: app.js looks elements up by their id,
-  so keep these ids somewhere on the page (you may move/restyle/rename the tags):
+  app.js looks elements up by their id, so keep these ids somewhere on the page:
       grid, sentinel, search, count, lightbox, lightbox-content,
-      lightbox-caption, lightbox-open-link, lightbox-prev, lightbox-next, lightbox-close
+      lightbox-caption, lightbox-open-link, lightbox-prev, lightbox-next, lightbox-close,
+      shuffle, to-top
   and keep the "tab" buttons with a  data-tab="..."  attribute.
-  Full details: template/README.md
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Wallpapers</title>   <!-- change the page title here -->
+  <meta name="theme-color" content="#0b0c12">
+  <title>Wallpapers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- ===== Top bar: title, category tabs, search box, counter ===== -->
+  <!-- ===== Top bar: brand, category tabs, search, shuffle ===== -->
   <header class="topbar">
-    <h1>Wallpapers</h1>   <!-- change the heading here -->
+    <a class="brand" href="#" aria-label="Wallpapers, back to top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Wallpapers</span>
+    </a>
 
-    <!-- data-tab is the category: "all", "static" or "live".
-         Add/remove buttons to taste. aria-pressed="true" marks the active one. -->
-    <button class="tab" data-tab="all"    aria-pressed="true">All</button>
-    <button class="tab" data-tab="static" aria-pressed="false">Static</button>
-    <button class="tab" data-tab="live"   aria-pressed="false">Live</button>
+    <div class="tabs" role="group" aria-label="Category">
+      <button class="tab" data-tab="all"    aria-pressed="true">All</button>
+      <button class="tab" data-tab="static" aria-pressed="false">Static</button>
+      <button class="tab" data-tab="live"   aria-pressed="false">Live</button>
+    </div>
 
-    <input id="search" type="search" placeholder="Search…" autocomplete="off">
-    <span id="count"></span>   <!-- shows "123 wallpapers" -->
+    <label class="search-wrap">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" fill="currentColor"/></svg>
+      <input id="search" type="search" placeholder="Search wallpapers" autocomplete="off" aria-label="Search wallpapers">
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+
+    <button id="shuffle" class="shuffle" type="button" title="Shuffle the order">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M16 3h5v5l-1.8-1.8-3.4 3.4-1.4-1.4 3.4-3.4L16 3ZM3 5h4.6l9.2 12.6H21v2h-5.2L6.6 7H3V5Zm0 12h3.6l1.7-2.3 1.2 1.7L8.5 19H3v-2Zm13.8-5.4 1.4-1.4 1.8 1.8V16h-2l-1.2-1.2 1.2-1.2Z" fill="currentColor"/></svg>
+      <span>Shuffle</span>
+    </button>
   </header>
+
+  <!-- ===== Intro ===== -->
+  <section class="hero">
+    <h1>Wallpapers</h1>
+    <p><span id="count"></span> in a fresh order every visit.</p>
+  </section>
 
   <!-- ===== The grid. Cards are inserted here by app.js (see renderCard) ===== -->
   <main>
     <div id="grid"></div>
-    <div id="sentinel"></div>  <!-- invisible marker: when it scrolls near, more cards are added -->
+    <div id="sentinel"></div>
+    <p id="empty" class="empty" hidden>No wallpapers match your search. Try a shorter word or switch category.</p>
   </main>
 
-  <!-- ===== Lightbox: the full-size viewer that opens when you click a card ===== -->
-  <div id="lightbox" role="dialog" aria-modal="true">
+  <button id="to-top" class="to-top" type="button" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 7 7 7-1.4 1.4L12 9.8l-5.6 5.6L5 14l7-7Z" fill="currentColor"/></svg>
+  </button>
+
+  <!-- ===== Lightbox: the full-size viewer ===== -->
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Wallpaper viewer">
     <button id="lightbox-close" aria-label="Close">×</button>
     <button id="lightbox-prev" class="lightbox-nav" aria-label="Previous">‹</button>
-    <div id="lightbox-content"></div>   <!-- the big image/video goes here -->
+    <div id="lightbox-content"></div>
     <button id="lightbox-next" class="lightbox-nav" aria-label="Next">›</button>
     <div class="lightbox-bar">
       <span id="lightbox-caption"></span>
-      <a id="lightbox-open-link" target="_blank" rel="noopener">open original</a>
+      <a id="lightbox-open-link" target="_blank" rel="noopener">Open original</a>
     </div>
   </div>
 
-  <!-- Order matters: data first, then the app that uses it. -->
   <script src="data.js" charset="utf-8"></script>
   <script src="app.js"></script>
 </body>
