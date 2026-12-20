@@ -14,16 +14,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <!-- Optional enhancements: the site still works if these CDNs are blocked. -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
-  <script defer src="data.js?v=3" charset="utf-8"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="data.js?v=4" charset="utf-8"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#grid">Skip to wallpapers</a>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="cursor" aria-hidden="true"><span>View</span></div>
   <div class="grain" aria-hidden="true"></div>
   <div id="progress" aria-hidden="true"></div>
 
@@ -45,16 +46,17 @@
 
   <section class="hero">
     <h1 id="title" aria-label="Wallpapers">Wallpapers</h1>
-    <p class="sub"><span id="count" aria-live="polite"></span> in a fresh order every visit.</p>
+    <span id="count" class="chip" aria-live="polite"></span>
+    <div class="marquee" aria-hidden="true"><div><span>Wallpapers ✦ Wallpapers ✦ Wallpapers ✦ Wallpapers ✦ </span><span>Wallpapers ✦ Wallpapers ✦ Wallpapers ✦ Wallpapers ✦ </span></div></div>
   </section>
 
   <main>
     <div id="grid"></div>
     <div id="sentinel"></div>
-    <p id="empty" class="empty" hidden>No wallpapers match your search. Try a shorter word or switch category.</p>
+    <p id="empty" class="empty" hidden>Nothing found.</p>
     <noscript><p class="empty">This gallery needs JavaScript to show wallpapers.</p></noscript>
   </main>
-  <footer class="foot">Shuffled on every load · build 3</footer>
+  <footer class="foot" aria-hidden="true"></footer>
 
   <button id="to-top" class="to-top" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 7 7 7-1.4 1.4L12 9.8l-5.6 5.6L5 14l7-7Z" fill="currentColor"/></svg></button>
 
@@ -63,7 +65,7 @@
     <button id="lightbox-prev" class="lightbox-nav" aria-label="Previous">‹</button>
     <div id="lightbox-content"></div>
     <button id="lightbox-next" class="lightbox-nav" aria-label="Next">›</button>
-    <div class="lightbox-bar"><span id="lightbox-caption"></span><a id="lightbox-open-link" target="_blank" rel="noopener">Open original</a></div>
+    <div class="lightbox-bar"><span id="lightbox-caption"></span><a id="lightbox-open-link" target="_blank" rel="noopener">Open</a></div>
   </div>
 </body>
 </html>

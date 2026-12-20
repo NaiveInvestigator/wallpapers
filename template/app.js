@@ -48,7 +48,7 @@ function shuffle(list) {
   return list;
 }
 let pool = shuffle([...(window.WALLPAPERS || [])]);
-console.info('[gallery build 3] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
+console.info('[gallery build 4] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!pool.length) $('#empty').textContent = 'Could not load data.js. Rebuild the site and refresh.';
 
@@ -309,6 +309,28 @@ lightbox.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 60) openLightbox(current + (dx < 0 ? 1 : -1));
 });
 
+
+/* ---------- CURSOR + MAGNETIC BUTTON (mouse only, optional polish) ---------- */
+const cursor = $('#cursor');
+if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches && !calm) {
+  document.body.classList.add('has-cursor');
+  let cx = innerWidth / 2, cy = innerHeight / 2, tx = cx, ty = cy;
+  addEventListener('pointermove', (e) => {
+    tx = e.clientX; ty = e.clientY;
+    cursor.classList.toggle('big', !!e.target.closest('.card') && current < 0);
+  }, { passive: true });
+  (function follow() {
+    cx += (tx - cx) * .22; cy += (ty - cy) * .22;
+    cursor.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
+    requestAnimationFrame(follow);
+  })();
+  const btn = $('#shuffle');
+  btn.addEventListener('pointermove', (e) => {
+    const r = btn.getBoundingClientRect();
+    btn.style.transform = 'translate(' + ((e.clientX - r.left - r.width / 2) * .25) + 'px,' + ((e.clientY - r.top - r.height / 2) * .35) + 'px)';
+  });
+  btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
+}
 
 /* ---------- START ---------- */
 refresh();

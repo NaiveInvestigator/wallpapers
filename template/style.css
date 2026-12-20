@@ -116,3 +116,42 @@ button,input{font:inherit;color:inherit}
 }
 @media(hover:none){.caption{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+
+/* ===== BOLD LAYER (build 4) ===== */
+:root{--accent:#7a5cff;--accent2:#00e5ff;--accent3:#ff2e93;--radius:26px;--gap:14px;--card-min-width:250px}
+.aurora i{opacity:.55;filter:blur(70px)} .aurora i:nth-child(2){opacity:.42} .aurora i:nth-child(3){opacity:.4}
+.grain{opacity:.1}
+.topbar{border-color:transparent;background:linear-gradient(rgba(14,14,24,.7),rgba(14,14,24,.7)) padding-box,conic-gradient(from var(--a,0deg),var(--accent),var(--accent2),var(--accent3),var(--accent)) border-box;border:1.5px solid transparent;animation:spin 8s linear infinite}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+.hero{position:relative;padding-top:clamp(3rem,11vw,8rem);padding-bottom:0}
+.hero h1{font-size:clamp(4rem,21vw,19rem);line-height:.78;letter-spacing:-.07em;text-transform:uppercase;margin-left:-.04em;background:linear-gradient(100deg,#fff 10%,#b9a8ff 45%,var(--accent2) 75%,var(--accent3));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 60px rgba(122,92,255,.45))}
+.chip{position:absolute;right:clamp(.8rem,3vw,1.6rem);top:clamp(1rem,4vw,2.5rem);padding:.35rem 1rem;border-radius:99px;font:800 .95rem var(--font-display);letter-spacing:.02em;color:#fff;background:linear-gradient(135deg,var(--accent3),var(--accent));box-shadow:0 8px 30px -8px var(--accent3);transform:rotate(4deg)}
+.marquee{margin:clamp(1.5rem,4vw,3rem) 0;overflow:hidden;white-space:nowrap;transform:rotate(-1.6deg) scale(1.04);border-block:1.5px solid var(--line);background:rgba(255,255,255,.03)}
+.marquee div{display:inline-flex;animation:slide 28s linear infinite}
+.marquee span{padding:.4rem 0;font:800 clamp(1.8rem,5vw,3.6rem)/1.1 var(--font-display);letter-spacing:-.02em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.55)}
+.marquee:hover div{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+#grid{grid-auto-flow:dense;padding-top:1.5rem}
+@media(min-width:700px){.card:nth-child(9n+1){grid-column:span 2;grid-row:span 2;aspect-ratio:auto}.card:nth-child(9n+6){grid-row:span 2;aspect-ratio:auto}}
+.card{border-radius:var(--radius)}
+.card.done{animation:wipe .9s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+@keyframes wipe{from{opacity:0;clip-path:inset(100% 0 0 0 round 26px);transform:translateY(40px) scale(.94)}to{clip-path:inset(0 round 26px)}}
+.card::before{inset:0;padding:2px;box-shadow:none;background:conic-gradient(from var(--a,0deg),var(--accent),var(--accent2),var(--accent3),var(--accent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;transition:opacity .35s;animation:spin 4s linear infinite}
+.card:hover::before,.card:focus-visible::before{opacity:1;box-shadow:none}
+.card:hover{box-shadow:0 40px 80px -24px rgba(0,0,0,.9),0 0 70px -10px var(--accent3)}
+.card:hover .pic{filter:saturate(1.25) contrast(1.05)}
+.caption{font:800 .95rem var(--font-display);letter-spacing:-.01em;padding-bottom:1rem}
+.badge{font-weight:800;letter-spacing:.04em}
+.tab[aria-pressed=true]{background:linear-gradient(135deg,var(--accent3),var(--accent));box-shadow:0 6px 24px -4px var(--accent3)}
+.shuffle{font-size:.92rem;padding:.6rem 1.3rem;will-change:transform}
+.shuffle:hover{box-shadow:0 10px 36px -4px var(--accent3)}
+.lightbox-bar a{background:linear-gradient(135deg,var(--accent3),var(--accent))}
+#lightbox img,#lightbox video{border-radius:22px}
+/* custom cursor (mouse only) */
+#cursor{position:fixed;left:0;top:0;z-index:99;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;background:#fff;mix-blend-mode:difference;display:none;transition:width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease)}
+#cursor span{position:absolute;inset:0;display:grid;place-items:center;font:800 .8rem var(--font-display);color:#000;opacity:0;transition:opacity .2s}
+@media(hover:hover) and (pointer:fine){body.has-cursor #cursor{display:block}body.has-cursor .card{cursor:none}
+  #cursor.big{width:84px;height:84px;margin:-42px 0 0 -42px;mix-blend-mode:normal;background:rgba(255,255,255,.92)}#cursor.big span{opacity:1}}
+@media(max-width:640px){.chip{position:static;display:inline-block;margin:1rem 0 0;transform:none}.hero h1{font-size:22vw}}
