@@ -36,14 +36,33 @@ let searchText = '';
    Fisher–Yates: an unbiased shuffle. Runs once at page load, so every
    refresh shows a different order. The Shuffle button runs it again.
    Tabs and search keep the current shuffled order. */
+function rand(n) {                     // crypto-grade when available
+  if (window.crypto && crypto.getRandomValues) return crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  return Math.floor(Math.random() * n);
+}
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = rand(i + 1);
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
 }
 let pool = shuffle([...(window.WALLPAPERS || [])]);
+console.info('[gallery build 3] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!pool.length) $('#empty').textContent = 'Could not load data.js. Rebuild the site and refresh.';
+
+// tab counts + hero intro (GSAP is optional)
+for (const k of ['all', 'static', 'live']) {
+  const el = document.querySelector('[data-n="' + k + '"]');
+  if (el) el.textContent = pool.filter((w) => k === 'all' || w.section === k).length.toLocaleString();
+}
+const titleEl = $('#title');
+if (window.gsap && !calm && titleEl) {
+  titleEl.innerHTML = [...titleEl.textContent].map((c) => '<span>' + c + '</span>').join('');
+  gsap.from('#title span', { yPercent: 110, rotate: 6, opacity: 0, duration: .9, ease: 'power4.out', stagger: .04 });
+  gsap.from('.topbar', { y: -30, opacity: 0, duration: .8, ease: 'power3.out' });
+}
 
 
 /* ---------- 3. THUMBNAIL LOADER ---------- */
@@ -113,6 +132,7 @@ function renderCard(w, index) {
   card.title = w.name;
   card.dataset.index = index;
   card.setAttribute('aria-label', w.name);
+  card.style.setProperty('--i', index % 12);   // stagger the reveal
 
   const pic = document.createElement('div');
   pic.className = 'pic';
@@ -125,15 +145,28 @@ function renderCard(w, index) {
   caption.textContent = w.name;
   card.append(caption);
 
-  if (w.video) {
-    const badge = document.createElement('span');
-    badge.className = 'badge';
-    badge.textContent = 'Video';
-    card.append(badge);
-  }
+  const badges = document.createElement('div');
+  badges.className = 'badges';
+  const addBadge = (text, cls) => { const b = document.createElement('span'); b.className = 'badge ' + (cls || ''); b.textContent = text; badges.append(b); };
+  if (w.width >= 3840) addBadge('4K');
+  if (w.video) addBadge('Live', 'live');
+  if (badges.childElementCount) card.append(badges);
   return card;
 }
 
+
+/* cursor spotlight + lazy 3D tilt (one delegated listener, no per-card cost until hovered) */
+grid.addEventListener('pointermove', (e) => {
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+  card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  if (!card._tilt && window.VanillaTilt && !calm && e.pointerType === 'mouse') {
+    VanillaTilt.init(card, { max: 7, speed: 500, scale: 1.03, perspective: 1000 });
+    card._tilt = true;
+  }
+});
 
 /* ---------- 5. FILTER + INFINITE SCROLL ---------- */
 function addMoreCards() {
@@ -193,7 +226,12 @@ addEventListener('keydown', (event) => {
 
 /* back-to-top button */
 const toTop = $('#to-top');
-addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > 1200), { passive: true });
+const bar = $('#progress');
+addEventListener('scroll', () => {
+  toTop.classList.toggle('show', scrollY > 1200);
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
+}, { passive: true });
 toTop.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 
 
@@ -227,6 +265,7 @@ function openLightbox(index) {
   $('#lightbox-caption').textContent = w.name + size + '  ·  ' + (index + 1) + ' of ' + visible.length;
   $('#lightbox-open-link').href = w.url;
   lightbox.classList.add('open');
+  if (window.gsap && !calm) gsap.fromTo('.lightbox-bar', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'power3.out' });
   document.body.style.overflow = 'hidden';
 
   const next = visible[index + 1];     // warm the cache for the next image
