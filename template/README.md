@@ -1,14 +1,13 @@
 # Gallery template
 
 This folder is the **look and behaviour of the website**. `generate_gallery.py` copies it into
-`site/` and adds two generated things next to it: `data.js` (the wallpaper list) and `thumbs/`
-(thumbnails). Nothing here needs Python knowledge.
+`site/` and adds `data.js` (the wallpaper list) and `thumbs/` (thumbnails). No Python knowledge needed.
 
-| File         | What to edit it for                                              |
-|--------------|------------------------------------------------------------------|
-| `style.css`  | Colours, card size/shape, fonts, spacing (start at the top `:root` block) |
-| `index.html` | Page title, heading, which tabs exist, general layout            |
-| `app.js`     | Behaviour; `renderCard()` is the HTML of one card                |
+| File         | What to edit it for                                                         |
+|--------------|-----------------------------------------------------------------------------|
+| `style.css`  | Colours, tile size/shape, fonts, spacing: **only the single `:root` block at the top** |
+| `index.html` | Title, heading, which tabs exist, layout                                    |
+| `app.js`     | Behaviour (shuffle, tile shapes, lightbox); `renderCard()` is one card      |
 
 ## Try your changes
 
@@ -17,29 +16,36 @@ python generate_gallery.py              # builds ./site (uses this folder)
 python -m http.server -d site 8000      # then open http://localhost:8000
 ```
 
-Edit, rebuild, refresh. To keep several designs, copy this folder (e.g. `template-dark/`)
-and build with `python generate_gallery.py --template template-dark`.
+Browsers cache css/js: after editing them, bump the `?v=` number on their links in `index.html`.
 
-## The data you get (`window.WALLPAPERS`)
+## Behaviour
 
-An array with one object per wallpaper:
+* The list is **shuffled on every page load** (and by the Shuffle button). Tabs and search keep that order.
+* Tile shapes follow each image's real size: portrait → `.tall` (2 rows), ultrawide → `.wide` (2 columns),
+  every 9th large landscape → `.big` (2×2). Change the rules in `renderCard()`; the standard tile shape is
+  `--row-ratio` in `style.css`.
+* Hovering a card makes the page backdrop glow with that wallpaper's colours (`.ambient`).
 
-| Field     | Example                                   | Meaning                                        |
-|-----------|-------------------------------------------|------------------------------------------------|
-| `name`    | `"anime-girl-1.jpg"`                      | File name                                      |
-| `section` | `"static"` or `"live"`                    | Which folder it came from (used by the tabs)   |
-| `video`   | `false`                                   | `true` for video files                         |
-| `url`     | `"https://media.githubusercontent.com/…"` | The full-size original — use for links/downloads |
-| `thumb`   | `"thumbs/3f9a…w480-1920x1080.webp"`       | Small preview — use for grid images            |
-| `width`, `height` | `1920`, `1080`                    | Original dimensions                            |
+## The data (`window.WALLPAPERS`)
+
+| Field | Example | Meaning |
+|-------|---------|---------|
+| `name` | `"anime-girl-1.jpg"` | File name |
+| `section` | `"static"` or `"live"` | Folder it came from (used by the tabs) |
+| `video` | `false` | `true` for video files |
+| `url` | `"https://media.githubusercontent.com/…"` | Full-size original (links, lightbox, downloads) |
+| `thumb` | `"thumbs/3f9a…w480-1920x1080.webp"` | Small preview for the grid |
+| `width`, `height` | `1920`, `1080` | Original size; drives tile shapes |
 
 ## Rules app.js relies on (keep these when restyling)
 
-* Element ids in `index.html`: `grid`, `sentinel`, `search`, `count`, `lightbox`,
-  `lightbox-content`, `lightbox-caption`, `lightbox-open-link`, `lightbox-prev`,
-  `lightbox-next`, `lightbox-close`.
-* Tab buttons have class `tab` and a `data-tab` of `all`, `static` or `live`.
-* Cards are links to `url`; the thumbnail is a `div.pic` (a CSS background, so right-click →
-  "Save link as…" saves the original, not the thumbnail).
-* CSS classes toggled by the script: `.pic.loaded`, `.card.done`, `.card.error`,
-  `#lightbox.open`.
+* **Element ids** in `index.html`: `grid`, `sentinel`, `search`, `count`, `empty`, `title`, `shuffle`, `to-top`,
+  `progress`, `cursor`, `lightbox`, `lightbox-content`, `lightbox-caption`, `lightbox-open-link`,
+  `lightbox-prev`, `lightbox-next`, `lightbox-close`. Also a `.ambient` element containing two `<i>`.
+* **Tabs:** buttons with class `tab` and `data-tab` of `all`, `static` or `live`; an optional `<b data-n="all|static|live">`
+  inside shows the count.
+* **Cards** are links to `url`; the thumbnail is a `div.pic` (a CSS background, so "Save link as…" saves the original).
+* **Classes the script toggles:** `.pic.loaded`, `.card.done`, `.card.error`, `.card.tall/.wide/.big`,
+  `#lightbox.open`, `#lightbox .ready`, `.to-top.show`, `.ambient i.on`, `#cursor.big`, `body.has-cursor`.
+* **Optional CDN scripts** (GSAP 3.12.5, vanilla-tilt 1.8.1 from cdnjs) only add animation and card tilt. The page
+  works without them; remove the two `<script>` tags to go fully self-contained.

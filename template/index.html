@@ -1,7 +1,9 @@
 <!doctype html>
-<!-- Keep these ids: grid, sentinel, search, count, lightbox, lightbox-content, lightbox-caption,
-     lightbox-open-link, lightbox-prev, lightbox-next, lightbox-close, shuffle, to-top, empty,
-     and the .tab buttons with data-tab. Bump ?v= on the css/js links whenever you change them. -->
+<!-- app.js needs these ids somewhere on the page (tags/styling are free):
+     grid, sentinel, search, count, empty, title, shuffle, to-top, progress, cursor,
+     lightbox, lightbox-content, lightbox-caption, lightbox-open-link, lightbox-prev, lightbox-next, lightbox-close,
+     plus .tab buttons with data-tab and a .ambient element holding two <i>. See README.md.
+     Bump ?v= on the css/js links whenever you change those files. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -14,16 +16,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <!-- Optional enhancements: the site still works if these CDNs are blocked. -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
-  <script defer src="data.js?v=7" charset="utf-8"></script>
-  <script defer src="app.js?v=7"></script>
+  <script defer src="data.js?v=8" charset="utf-8"></script>
+  <script defer src="app.js?v=8"></script>
 </head>
 <body>
   <a class="skip" href="#grid">Skip to wallpapers</a>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div id="cursor" aria-hidden="true"><span>View</span></div>
   <div class="ambient" aria-hidden="true"><i></i><i></i></div>
   <div class="grain" aria-hidden="true"></div>

@@ -347,7 +347,8 @@ if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches && !calm)
 function setRow() {
   const cols = getComputedStyle(grid).gridTemplateColumns.split(' ');
   const colW = parseFloat(cols[0]);
-  if (colW) grid.style.setProperty('--row', (colW / 1.6) + 'px');
+  const ratio = parseFloat(getComputedStyle(grid).getPropertyValue('--row-ratio')) || 1.6;   // from style.css
+  if (colW) grid.style.setProperty('--row', (colW / ratio) + 'px');
 }
 new ResizeObserver(setRow).observe(grid);
 setRow();
