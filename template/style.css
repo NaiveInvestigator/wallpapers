@@ -155,3 +155,26 @@ button,input{font:inherit;color:inherit}
 @media(hover:hover) and (pointer:fine){body.has-cursor #cursor{display:block}body.has-cursor .card{cursor:none}
   #cursor.big{width:84px;height:84px;margin:-42px 0 0 -42px;mix-blend-mode:normal;background:rgba(255,255,255,.92)}#cursor.big span{opacity:1}}
 @media(max-width:640px){.chip{position:static;display:inline-block;margin:1rem 0 0;transform:none}.hero h1{font-size:22vw}}
+
+/* ===== FIX: title always visible (no background-clip text) ===== */
+.hero h1,.hero h1 span{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;animation:none!important;filter:none!important}
+.hero h1{text-shadow:-.03em 0 0 rgba(0,229,255,.6),.03em 0 0 rgba(255,46,147,.6),0 0 70px rgba(122,92,255,.65)}
+
+/* ===== BUILD 7: living backdrop (takes its colour from the hovered wallpaper) + monochrome accents ===== */
+:root{--accent:#7a5cff;--accent2:#d3c9ff;--accent3:#a48dff}
+.aurora{display:none}
+.ambient{position:fixed;inset:0;z-index:-2;overflow:hidden;background:var(--bg)}
+.ambient i{position:absolute;inset:-12vmax;background:center/cover no-repeat;filter:blur(80px) saturate(1.8) brightness(.62);opacity:0;transform:scale(1.15);transition:opacity 1.1s ease,transform 6s ease-out}
+.ambient i.on{opacity:.9;transform:scale(1)}
+.ambient::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.3px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0,#000 15%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 0,#000 15%,transparent 72%)}
+.hero h1{text-shadow:0 0 80px rgba(122,92,255,.55),0 2px 0 rgba(255,255,255,.08)}
+.chip,.shuffle,.tab[aria-pressed=true]{box-shadow:0 8px 26px -8px var(--accent)}
+
+/* ===== BUILD 7: card shapes follow each image's real dimensions ===== */
+#grid{grid-auto-rows:var(--row,160px);grid-auto-flow:dense}
+#grid .card{aspect-ratio:auto;grid-column:auto;grid-row:auto}
+#grid .card.tall{grid-row:span 2}
+#grid .card.wide{grid-column:span 2}
+#grid .card.big{grid-column:span 2;grid-row:span 2}

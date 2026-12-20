@@ -132,6 +132,10 @@ function renderCard(w, index) {
   card.title = w.name;
   card.dataset.index = index;
   card.setAttribute('aria-label', w.name);
+  const ratio = w.width && w.height ? w.width / w.height : 1.6;   // real image shape
+  if (ratio < 0.9) card.classList.add('tall');                      // portrait -> two rows high
+  else if (ratio > 2.1) card.classList.add('wide');                 // ultrawide -> two columns wide
+  else if (ratio >= 1.2 && w.width >= 1920 && index % 9 === 0) card.classList.add('big');  // feature tile
   card.style.setProperty('--i', index % 12);   // stagger the reveal
 
   const pic = document.createElement('div');
@@ -257,6 +261,13 @@ function openLightbox(index) {
     media.onload = () => media.classList.add('ready');
   }
   media.src = w.url;                   // always the ORIGINAL file
+  media.onerror = () => {              // original unreachable (404, LFS quota...): show the thumbnail instead
+    const fallback = document.createElement('img');
+    fallback.alt = w.name; fallback.src = w.thumb;
+    fallback.onload = () => fallback.classList.add('ready');
+    content.replaceChildren(fallback);
+    $('#lightbox-caption').textContent = w.name + '  ·  original unavailable';
+  };
   content.append(media);
 
   lightbox.style.setProperty('--lb-bg', 'url("' + w.thumb + '")');   // blurred backdrop
@@ -331,6 +342,31 @@ if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches && !calm)
   });
   btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
 }
+
+/* ---------- GRID ROW HEIGHT (so tall/wide/big tiles line up) ---------- */
+function setRow() {
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ');
+  const colW = parseFloat(cols[0]);
+  if (colW) grid.style.setProperty('--row', (colW / 1.6) + 'px');
+}
+new ResizeObserver(setRow).observe(grid);
+setRow();
+
+/* ---------- LIVING BACKDROP: page glows with the colours of the hovered wallpaper ---------- */
+const glow = [...document.querySelectorAll('.ambient i')];
+let glowIdx = 0, glowCard = null;
+grid.addEventListener('pointerover', (e) => {
+  const card = e.target.closest('.card');
+  const pic = card && card.querySelector('.pic.loaded');
+  if (!pic || card === glowCard) return;
+  glowCard = card;
+  const next = glow[glowIdx ^ 1];
+  next.style.backgroundImage = 'url("' + pic.dataset.src + '")';
+  next.classList.add('on');
+  glow[glowIdx].classList.remove('on');
+  glowIdx ^= 1;
+});
+grid.addEventListener('mouseleave', () => { glow.forEach((i) => i.classList.remove('on')); glowCard = null; });
 
 /* ---------- START ---------- */
 refresh();
