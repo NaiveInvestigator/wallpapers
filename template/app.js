@@ -48,7 +48,7 @@ function shuffle(list) {
   return list;
 }
 let pool = shuffle([...(window.WALLPAPERS || [])]);
-console.info('[gallery build 4] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
+console.info('[gallery build 9] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!pool.length) $('#empty').textContent = 'Could not load data.js. Rebuild the site and refresh.';
 
@@ -148,6 +148,11 @@ function renderCard(w, index) {
   caption.className = 'caption';
   caption.textContent = w.name;
   card.append(caption);
+
+  const tag = document.createElement('span');          // file number, like an evidence index
+  tag.className = 'tag';
+  tag.textContent = String(index + 1).padStart(3, '0');
+  card.append(tag);
 
   const badges = document.createElement('div');
   badges.className = 'badges';
@@ -335,12 +340,6 @@ if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches && !calm)
     cursor.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
     requestAnimationFrame(follow);
   })();
-  const btn = $('#shuffle');
-  btn.addEventListener('pointermove', (e) => {
-    const r = btn.getBoundingClientRect();
-    btn.style.transform = 'translate(' + ((e.clientX - r.left - r.width / 2) * .25) + 'px,' + ((e.clientY - r.top - r.height / 2) * .35) + 'px)';
-  });
-  btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
 }
 
 /* ---------- GRID ROW HEIGHT (so tall/wide/big tiles line up) ---------- */

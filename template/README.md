@@ -24,6 +24,7 @@ Browsers cache css/js: after editing them, bump the `?v=` number on their links 
 * Tile shapes follow each image's real size: portrait → `.tall` (2 rows), ultrawide → `.wide` (2 columns),
   every 9th large landscape → `.big` (2×2). Change the rules in `renderCard()`; the standard tile shape is
   `--row-ratio` in `style.css`.
+* Palette: slate-blue page, amber accent (`--accent`). Hovering a card shows corner brackets, its file number (`.tag`) and a lens cursor.
 * Hovering a card makes the page backdrop glow with that wallpaper's colours (`.ambient`).
 
 ## The data (`window.WALLPAPERS`)
