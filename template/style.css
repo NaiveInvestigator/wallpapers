@@ -56,7 +56,7 @@ button,input{font:inherit;color:inherit}
 
 /* ---------- hero ---------- */
 .hero{position:relative;padding:clamp(3rem,11vw,8rem) clamp(.8rem,3vw,1.6rem) 0}
-.hero h1{margin:0 0 0 -.04em;font:800 clamp(2.6rem,14vw,17rem)/.8 var(--font-display);letter-spacing:-.06em;text-transform:uppercase;white-space:nowrap;color:var(--text)}
+.hero h1{margin:0 0 0 -.04em;font:800 clamp(2.4rem,12.6vw,16rem)/.82 var(--font-display);letter-spacing:-.015em;text-transform:uppercase;white-space:nowrap;color:var(--text)}
 .hero h1 span{display:inline-block}
 .chip{position:absolute;right:clamp(.8rem,3vw,1.6rem);top:clamp(1rem,4vw,2.5rem);font:500 .85rem var(--mono);color:var(--muted)}
 .ruler{height:16px;margin:clamp(1.5rem,4vw,2.6rem) 0 0;border-bottom:1px solid var(--muted);
@@ -131,3 +131,20 @@ button,input{font:inherit;color:inherit}
 }
 @media(hover:none){.caption,.tag{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+
+/* ---------- LITE MODE (html.lite, set in index.html on phones/tablets/data-saver) ----------
+   Same look, but the costly effects are off: no blur-behind, no grain, no hover glow/spotlight/brackets,
+   no shimmer, lighter reveal, no tilt (the script isn't even loaded), smaller loading batches. */
+.lite .grain,.lite .ambient i,.lite .card:not(.error)::after,.lite .card::before{display:none}
+.lite .topbar{background:rgba(16,28,43,.94);box-shadow:none}
+.lite .topbar,.lite .tag,.lite .badge,.lite .lightbox-bar,.lite .lightbox-nav,.lite #lightbox-close,.lite .to-top{backdrop-filter:none;-webkit-backdrop-filter:none}
+.lite .lightbox-bar,.lite .lightbox-nav,.lite #lightbox-close,.lite .to-top{background:rgba(12,22,36,.92)}
+.lite .card{will-change:auto}
+.lite .card:hover{box-shadow:none}
+.lite .card.done{animation:rise .5s ease both;animation-delay:calc(min(var(--i,0),6)*40ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.lite .card:not(.done) .pic{animation:none;background:rgba(255,255,255,.07)}
+.lite .pic,.lite .pic.loaded,.lite .card:hover .pic{transform:none;transition:opacity .4s}
+.lite #lightbox::before{inset:0;filter:blur(14px) brightness(.4)}
+.lite #lightbox img,.lite #lightbox video{box-shadow:none;transform:none;transition:opacity .3s}
+.lite html,html.lite{scroll-behavior:auto}

@@ -22,6 +22,15 @@ const SETTINGS = {
   preloadMargin:    800,
 };
 
+const LITE = document.documentElement.classList.contains('lite');   // set by index.html on mobile
+if (LITE) Object.assign(SETTINGS, { cardsPerBatch: 48, maxParallelLoads: 4, preloadMargin: 500 });
+if (!LITE) {                                                          // card tilt only loads on desktop
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js';
+  s.async = true;
+  document.head.append(s);
+}
+
 const $ = (selector) => document.querySelector(selector);
 
 const grid     = $('#grid');
@@ -48,7 +57,7 @@ function shuffle(list) {
   return list;
 }
 let pool = shuffle([...(window.WALLPAPERS || [])]);
-console.info('[gallery build 9] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
+console.info('[gallery build 11' + (document.documentElement.classList.contains('lite') ? ', lite' : '') + '] shuffled', pool.length, 'items; first:', pool.slice(0, 3).map((w) => w.name));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!pool.length) $('#empty').textContent = 'Could not load data.js. Rebuild the site and refresh.';
 
@@ -61,7 +70,7 @@ const titleEl = $('#title');
 if (window.gsap && !calm && titleEl) {
   titleEl.innerHTML = [...titleEl.textContent].map((c) => '<span>' + c + '</span>').join('');
   gsap.from('#title span', { yPercent: 110, rotate: 6, opacity: 0, duration: .9, ease: 'power4.out', stagger: .04 });
-  gsap.from('.topbar', { y: -30, opacity: 0, duration: .8, ease: 'power3.out' });
+  if (!LITE) gsap.from('.topbar', { y: -30, opacity: 0, duration: .8, ease: 'power3.out' });
 }
 
 
@@ -236,10 +245,16 @@ addEventListener('keydown', (event) => {
 /* back-to-top button */
 const toTop = $('#to-top');
 const bar = $('#progress');
+let scrollQueued = false;
 addEventListener('scroll', () => {
-  toTop.classList.toggle('show', scrollY > 1200);
-  const max = document.documentElement.scrollHeight - innerHeight;
-  bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => {
+    scrollQueued = false;
+    toTop.classList.toggle('show', scrollY > 1200);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
+  });
 }, { passive: true });
 toTop.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -281,11 +296,11 @@ function openLightbox(index) {
   $('#lightbox-caption').textContent = w.name + size + '  ·  ' + (index + 1) + ' of ' + visible.length;
   $('#lightbox-open-link').href = w.url;
   lightbox.classList.add('open');
-  if (window.gsap && !calm) gsap.fromTo('.lightbox-bar', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'power3.out' });
+  if (window.gsap && !calm && !LITE) gsap.fromTo('.lightbox-bar', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'power3.out' });
   document.body.style.overflow = 'hidden';
 
   const next = visible[index + 1];     // warm the cache for the next image
-  if (next && !next.video) new Image().src = next.url;
+  if (next && !next.video && !LITE) new Image().src = next.url;
 }
 
 function closeLightbox() {
@@ -356,6 +371,7 @@ setRow();
 const glow = [...document.querySelectorAll('.ambient i')];
 let glowIdx = 0, glowCard = null;
 grid.addEventListener('pointerover', (e) => {
+  if (LITE) return;
   const card = e.target.closest('.card');
   const pic = card && card.querySelector('.pic.loaded');
   if (!pic || card === glowCard) return;

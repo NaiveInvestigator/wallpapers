@@ -16,12 +16,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <script>/* lite mode for phones/tablets and data-saver: ?lite=1 forces it, ?lite=0 disables it */
+    (function(){var q=/[?&]lite=(\d)/.exec(location.search),c=navigator.connection||{};
+      var lite=q?q[1]==='1':(matchMedia('(hover: none) and (pointer: coarse)').matches||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||c.saveData===true);
+      if(lite)document.documentElement.classList.add('lite');})();</script>
+  <link rel="stylesheet" href="style.css?v=11">
   <!-- Optional enhancements: the site still works if these CDNs are blocked. -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
-  <script defer src="data.js?v=10" charset="utf-8"></script>
-  <script defer src="app.js?v=10"></script>
+  <script defer src="data.js?v=11" charset="utf-8"></script>
+  <script defer src="app.js?v=11"></script>
 </head>
 <body>
   <a class="skip" href="#grid">Skip to wallpapers</a>
